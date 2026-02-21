@@ -1,0 +1,76 @@
+# Graph-to-Sequence NMT - Configuration
+# All hyperparameters read from this file.
+# Paper: Graph-to-Sequence Neural Machine Translation (Duan et al.)
+
+# Model architecture
+model:
+  d_model: 512              # Model dimension (Transformer-base: 512, small: 512)
+  n_heads: 8                # Number of attention heads (base: 8, small: 4)
+  n_encoder_layers: 6      # Number of Graph-Transformer encoder layers
+  n_decoder_layers: 6       # Number of decoder layers
+  d_ff: 2048                # Feed-forward dimension (base: 2048, small: 1024)
+  dropout: 0.1              # Dropout (En-De: 0.1, De-En: 0.3)
+  max_seq_len: 250          # Maximum sequence length (longer sentences removed)
+  # Graph-Transformer specific
+  n_subgraph_orders: 3      # Number of subgraph orders for adjacency (1st, 2nd, 3rd)
+  use_dependency_graph: true # If true, mask attention by dependency adjacency; else full attention
+  half_dim_mha: false       # Use half dimension in MHA to reduce redundancy (paper: +half-dim)
+  shared_qkv: false         # Share Q,K,V across MHA parts to reduce params
+  fusion_type: "weight_gate" # Fusion: "sum" | "weight_gate" | "self_gate" | "learned"
+  vanilla_transformer: false # If true, use vanilla Transformer encoder instead of Graph-Transformer
+
+# Training
+training:
+  batch_size: 4096          # Tokens per batch (En-De: 4096, De-En: 1024)
+  epochs: 100               # Max epochs (early stopping by validation BLEU)
+  label_smoothing: 0.1      # Label smoothing
+  warmup_steps: 4000        # Warmup steps for learning rate
+  clip_grad_norm: 1.0      # Gradient clipping
+  optimizer: "adam"         # adam
+  beta1: 0.9
+  beta2: 0.98
+  epsilon: 1.0e-9
+  # Learning rate: lr = d_model^-0.5 * min(step^-0.5, step * warmup_steps^-1.5)
+  # (handled in train.py)
+
+# Data
+data:
+  src_lang: "en"
+  tgt_lang: "de"
+  vocab_size: 40000         # Shared BPE vocab size (En-De: 40K, De-En: 10K)
+  data_dir: "data"
+  train_src: "data/train.en"
+  train_tgt: "data/train.de"
+  val_src: "data/val.en"
+  val_tgt: "data/val.de"
+  test_src: "data/test.en"
+  test_tgt: "data/test.de"
+  # Set train_dep / val_dep / test_dep to file paths if using dependency graphs
+  # Optional: dependency parse files (one matrix per sentence or edge list)
+  # If absent, model uses full attention (no graph masking)
+  train_dep: null
+  val_dep: null
+  test_dep: null
+
+# Evaluation
+evaluation:
+  beam_size: 6
+  length_penalty: 0.2
+  max_decode_len: 250
+
+# Checkpointing & logging
+checkpoint:
+  save_dir: "checkpoints"
+  save_best_by: "bleu"      # Save best by "bleu" (validation)
+  best_model_name: "best_model.pt"
+  last_model_name: "last_model.pt"
+  resume: null              # Path to checkpoint to resume (e.g. checkpoints/last_model.pt)
+
+logging:
+  log_dir: "logs"
+  log_interval: 100         # Log every N steps
+  eval_interval: 5000       # Evaluate every N steps
+  save_interval: 5000       # Save checkpoint every N steps
+
+# Device
+device: "cuda"              # cuda | cpu
